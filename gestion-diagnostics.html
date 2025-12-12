@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Capte Immo – Gestion des abonnements diagnostics</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background: #f2f7fb; /* fond bleu clair Capte Immo */
+      color: #1b2a4e;      /* bleu foncé Capte Immo */
+    }
+
+    h1, h2 {
+      margin-bottom: 10px;
+    }
+
+    .section {
+      background: #ffffff;
+      padding: 15px;
+      margin-bottom: 20px;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    form label {
+      display: block;
+      margin-top: 8px;
+      font-size: 0.9rem;
+    }
+
+    form input[type="text"],
+    form input[type="number"],
+    form input[type="date"],
+    form input[type="email"],
+    form select {
+      width: 100%;
+      padding: 6px 8px;
+      margin-top: 3px;
+      box-sizing: border-box;
+    }
+
+    .inline-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      margin-top: 5px;
+    }
+
+    .inline-group label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 0;
+    }
+
+    button {
+      padding: 8px 14px;
+      margin-top: 10px;
+      margin-right: 8px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      background: #1976d2;
+      color: #fff;
+      font-size: 0.9rem;
+    }
+
+    button.secondary {
+      background: #777;
+    }
+
+    button.danger {
+      background: #d32f2f;
+    }
+
+    button.small {
+      padding: 4px 8px;
+      font-size: 0.8rem;
+      margin-top: 0;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      margin-top: 10px;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      border: 1px solid #ccc;
+      padding: 6px 8px;
+      text-align: left;
+    }
+
+    th {
+      background: #eaeaea;
+    }
+
+    /* Couleurs diagnostics (adaptées à la charte) */
+    .diag-dpe         { background-color: #0099ff33; }
+    .diag-gaz         { background-color: #ff880033; }
+    .diag-elec        { background-color: #33aa5533; }
+    .diag-plomb       { background-color: #cc336633; }
+    .diag-erp         { background-color: #ffcc0033; }
+    .diag-superficie  { background-color: #a0000033; } /* Rouge Capte Immo */
+
+    .status-expired {
+      background-color: #ffb3b3 !important;
+      font-weight: bold;
+    }
+
+    .status-near {
+      background-color: #ffe0a3 !important;
+      font-weight: bold;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .toolbar select {
+      padding: 4px 8px;
+    }
+
+    #calendar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .calendar-card {
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 0.85rem;
+      min-width: 200px;
+      max-width: 260px;
+    }
+
+    .calendar-card.expired { background: #ffebee; border-color: #d32f2f; }
+    .calendar-card.near    { background: #fff8e1; border-color: #ffa000; }
+    .calendar-card.ok      { background: #e8f5e9; border-color: #2e7d32; }
+
+    .hint {
+      font-size: 0.8rem;
+      color: #666;
+      margin-top: 5px;
+    }
+
+    canvas {
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      background: #fff;
+      margin-top: 10px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #eee;
+      font-size: 0.75rem;
+      margin-right: 4px;
+    }
+
+    /* Onglets */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 10px 0 20px 0;
+    }
+
+    .tabs button {
+      background: #e0e0e0;
+      color: #333;
+    }
+
+    .tabs button.active {
+      background: #1976d2;
+      color: #fff;
+    }
+
+    .tabContent { display: none; }
+    .tabContent.active { display: block; }
+
+    .kpi-row {
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      margin-top:10px;
+    }
+
+    .kpi {
+      flex:1 1 150px;
+      background:#ffffff;
+      border-radius:8px;
+      padding:10px;
+      box-shadow:0 1px 3px rgba(0,0,0,0.08);
+      text-align:center;
+    }
+
+    .kpi strong { font-size:1.1rem; }
+  </style>
+</head>
+<body>
+  <div id="appRoot">
+    <header style="display:flex;align-items:center;gap:15px;margin-bottom:10px;">
+      <!-- Place cette image dans le même dossier sous le nom logo-capteimmo.png -->
+      <img src="logo-capteimmo.png" alt="Capte Immo" style="height:60px;border-radius:8px;">
+      <div>
+        <h1>Gestion des abonnements diagnostics immobiliers</h1>
+        <div id="currentUserInfo" style="font-size:0.85rem;color:#555;">Mode interne Capte Immo</div>
+      </div>
+    </header>
+
+    <!-- Barre d'onglets -->
+    <div class="section tabs">
+      <button type="button" data-tab="diagTab" class="tab-btn">Diagnostics détaillés</button>
+      <button type="button" data-tab="propertyTab" class="tab-btn">Biens</button>
+      <button type="button" data-tab="calendarTab" class="tab-btn">Calendrier</button>
+      <button type="button" data-tab="statsTab" class="tab-btn">Statistiques</button>
+      <button type="button" data-tab="allDiagTab" class="tab-btn">Tous les diagnostics</button>
+      <button type="button" data-tab="ownerTab" class="tab-btn">Vue par propriétaire</button>
+      <button type="button" data-tab="dossierTab" class="tab-btn">Lots / Mandats</button>
+      <button type="button" data-tab="abonnementTab" class="tab-btn">Abonnements</button>
+    </div>
+
+    <!-- Onglet Diagnostics détaillés -->
+    <div id="diagTab" class="tabContent">
+      <div class="section">
+        <h2>Saisie / modification d’un bien</h2>
+        <form id="diagForm">
+          <label>Référence mandat / dossier</label>
+          <input type="text" id="mandat" placeholder="Mandat agence, dossier notaire, réf interne...">
+
+          <label>Date de contrat</label>
+          <input type="date" id="contractDate" required>
+
+          <label>Prix abonnement mensuel (€)</label>
+          <input type="number" id="monthlyPrice" min="0" step="0.01" required>
+
+          <label>Propriétaire</label>
+          <input type="text" id="owner" required>
+
+          <label>Agence</label>
+          <input type="text" id="agency" required>
+
+          <label>Téléphone agence</label>
+          <input type="text" id="agencyPhone">
+
+          <label>Adresse du bien</label>
+          <input type="text" id="address" required>
+
+          <label>Ville</label>
+          <input type="text" id="city" required>
+
+          <label>Code postal</label>
+          <input type="text" id="zip" required>
+
+          <label>Type de bien</label>
+          <div class="inline-group">
+            <label><input type="checkbox" id="maison"> Maison individuelle</label>
+            <label><input type="checkbox" id="appartement"> Appartement</label>
+          </div>
+
+          <label>Typologie (T1 à T6)</label>
+          <div class="inline-group">
+            <label><input type="checkbox" class="surfaceType" value="T1"> T1</label>
+            <label><input type="checkbox" class="surfaceType" value="T2"> T2</label>
+            <label><input type="checkbox" class="surfaceType" value="T3"> T3</label>
+            <label><input type="checkbox" class="surfaceType" value="T4"> T4</label>
+            <label><input type="checkbox" class="surfaceType" value="T5"> T5</label>
+            <label><input type="checkbox" class="surfaceType" value="T6"> T6</label>
+          </div>
+
+          <label>Surface (m²)</label>
+          <input type="number" id="surface" min="0" step="1" required>
+
+          <label>Année de construction</label>
+          <input type="number" id="yearBuilt" min="1800" max="2100">
+
+          <label>Diagnostics (cocher un ou plusieurs)</label>
+          <div class="inline-group">
+            <label><input type="checkbox" class="diagSelect" value="DPE"> DPE</label>
+            <label><input type="checkbox" class="diagSelect" value="Gaz"> Gaz</label>
+            <label><input type="checkbox" class="diagSelect" value="Electricité"> Electricité</label>
+            <label><input type="checkbox" class="diagSelect" value="Plomb"> Plomb</label>
+            <label><input type="checkbox" class="diagSelect" value="ERP"> ERP</label>
+            <label><input type="checkbox" class="diagSelect" value="Certificat de superficie"> Certificat de superficie</label>
+          </div>
+
+          <div id="superficieOptions" class="inline-group" style="display:none;margin-left:10px;">
+            <label><input type="radio" name="superficieType" value="Loi Boutin"> Loi Boutin</label>
+            <label><input type="radio" name="superficieType" value="Loi Carrez"> Loi Carrez</label>
+          </div>
+
+          <label>Date de réalisation (commune aux diagnostics sélectionnés)</label>
+          <input type="date" id="date" required>
+
+          <button type="submit" id="submitBtn">Enregistrer le bien + diagnostics</button>
+          <button type="button" id="resetForm" class="secondary">Réinitialiser le formulaire</button>
+        </form>
+      </div>
+
+      <div class="section">
+        <h2>Outils</h2>
+        <div class="toolbar">
+          <label>Filtrer par agence :
+            <select id="agencyFilter">
+              <option value="ALL">Toutes les agences</option>
+            </select>
+          </label>
+
+          <label>Filtrer par ville :
+            <select id="cityFilter">
+              <option value="ALL">Toutes les villes</option>
+            </select>
+          </label>
+
+          <button type="button" id="toggleExpiring" class="secondary">
+            Afficher uniquement les diagnostics à échéance
+          </button>
+
+          <button type="button" id="exportCsv">
+            Export Excel (CSV)
+          </button>
+        </div>
+        <p class="hint">
+          Le filtre agence, le filtre ville et le filtre “à échéance” s’appliquent aux diagnostics détaillés, au calendrier et aux statistiques.
+        </p>
+      </div>
+
+      <div class="section">
+        <h2>Tableau des diagnostics (détail)</h2>
+        <table id="diagTable">
+          <thead>
+            <tr>
+              <th>Mandat / Dossier</th>
+              <th>Propriétaire</th>
+              <th>Agence</th>
+              <th>Tél agence</th>
+              <th>Adresse</th>
+              <th>Ville</th>
+              <th>Code postal</th>
+              <th>Date contrat</th>
+              <th>Mensualité (€)</th>
+              <th>Total cumulé (€)</th>
+              <th>Type de bien</th>
+              <th>Typologie</th>
+              <th>Surface (m²)</th>
+              <th>Année constr.</th>
+              <th>Diagnostic</th>
+              <th>Date réalisation</th>
+              <th>Date fin validité</th>
+              <th>PDF</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Onglet Biens -->
+    <div id="propertyTab" class="tabContent">
+      <div class="section">
+        <h2>Biens et diagnostics associés</h2>
+        <table id="propertyTable">
+          <thead>
+            <tr>
+              <th>Mandat / Dossier</th>
+              <th>Adresse</th>
+              <th>Ville</th>
+              <th>Code postal</th>
+              <th>Propriétaire</th>
+              <th>Agence</th>
+              <th>Tél agence</th>
+              <th>Date contrat</th>
+              <th>Mensualité (€)</th>
+              <th>Type</th>
+              <th>Typologie</th>
+              <th>Surface (m²)</th>
+              <th>Année constr.</th>
+              <th>Diagnostics</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Onglet Calendrier -->
+    <div id="calendarTab" class="tabContent">
+      <div class="section">
+        <h2>Calendrier des expirations</h2>
+        <div id="calendar"></div>
+      </div>
+    </div>
+
+    <!-- Onglet Statistiques + Dashboard -->
+    <div id="statsTab" class="tabContent">
+      <div class="section">
+        <h2>Dashboard activité</h2>
+        <div class="kpi-row">
+          <div class="kpi"><div>Diagnostics ce mois</div><strong id="kpiDiagMonth">0</strong></div>
+          <div class="kpi"><div>Expirés</div><strong id="kpiExpired">0</strong></div>
+          <div class="kpi"><div>A échéance (-60j)</div><strong id="kpiNear">0</strong></div>
+          <div class="kpi"><div>MRR abonnements (€)</div><strong id="kpiMRR">0</strong></div>
+          <div class="kpi"><div>Total cumulé (€)</div><strong id="kpiCumul">0</strong></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Statistiques mensuelles (nombre de diagnostics réalisés)</h2>
+        <canvas id="statsChart" width="800" height="300"></canvas>
+      </div>
+
+      <div class="section">
+        <h2>Alertes e-mail</h2>
+        <label>Adresse à notifier</label>
+        <input type="email" id="alertEmail" placeholder="email@exemple.com" />
+        <button type="button" id="saveEmail">Enregistrer l’adresse</button>
+        <p class="hint">
+          En local, les envois sont simulés dans la console. Pour des e-mails réels, il faudra brancher l’API fournie.
+        </p>
+      </div>
+    </div>
+
+    <!-- Onglet Tous les diagnostics -->
+    <div id="allDiagTab" class="tabContent">
+      <div class="section">
+        <h2>Tous les diagnostics (y compris valides)</h2>
+        <p class="hint">Cette vue ignore le filtre "à échéance" : tout l’historique est visible.</p>
+        <table id="allDiagTable">
+          <thead>
+            <tr>
+              <th>Mandat / Dossier</th>
+              <th>Propriétaire</th>
+              <th>Agence</th>
+              <th>Tél agence</th>
+              <th>Adresse</th>
+              <th>Ville</th>
+              <th>Code postal</th>
+              <th>Type de bien</th>
+              <th>Typologie</th>
+              <th>Surface (m²)</th>
+              <th>Année constr.</th>
+              <th>Diagnostic</th>
+              <th>Date réalisation</th>
+              <th>Date fin validité</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Onglet Vue par propriétaire -->
+    <div id="ownerTab" class="tabContent">
+      <div class="section">
+        <h2>Vue par propriétaire</h2>
+        <table id="ownerTable">
+          <thead>
+            <tr>
+              <th>Propriétaire</th>
+              <th>Agences</th>
+              <th>Nombre de biens</th>
+              <th>Adresses</th>
+              <th>Diagnostics</th>
+              <th>Exporter dossier</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Onglet Lots / Mandats -->
+    <div id="dossierTab" class="tabContent">
+      <div class="section">
+        <h2>Lots / Mandats</h2>
+        <table id="mandatTable">
+          <thead>
+            <tr>
+              <th>Mandat / Dossier</th>
+              <th>Propriétaires</th>
+              <th>Agences</th>
+              <th>Biens</th>
+              <th>Diagnostics</th>
+              <th>Exporter dossier</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Onglet Abonnements -->
+    <div id="abonnementTab" class="tabContent">
+      <div class="section">
+        <h2>Suivi des abonnements</h2>
+        <p class="hint">Vue dédiée : contrats, mensualités et cumuls par bien.</p>
+        <table id="abonnementTable">
+          <thead>
+            <tr>
+              <th>Mandat / Dossier</th>
+              <th>Propriétaire</th>
+              <th>Agence</th>
+              <th>Tél agence</th>
+              <th>Adresse</th>
+              <th>Ville</th>
+              <th>Code postal</th>
+              <th>Date contrat</th>
+              <th>Mensualité (€)</th>
+              <th>Mois écoulés</th>
+              <th>Total cumulé (€)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ================== DONNÉES & RÈGLES ==================
+    const validityRules = {
+      DPE:         { years: 10 },
+      Gaz:         { years: 6 },
+      Electricité: { years: 6 },
+      Plomb:       { years: 6 },
+      ERP:         { months: 6 },
+      "Certificat de superficie": null // illimité
+    };
+
+    const diagClasses = {
+      DPE:                     'diag-dpe',
+      Gaz:                     'diag-gaz',
+      Electricité:             'diag-elec',
+      Plomb:                   'diag-plomb',
+      ERP:                     'diag-erp',
+      "Certificat de superficie": 'diag-superficie'
+    };
+
+    let biens = JSON.parse(localStorage.getItem('biens') || '[]');
+    let alertEmail = localStorage.getItem('alertEmail') || '';
+    let editingIndex = null;
+    let onlyExpiring = false;
+    let currentAgencyFilter = 'ALL';
+    let currentCityFilter = 'ALL';
+
+    function saveData() {
+      localStorage.setItem('biens', JSON.stringify(biens));
+    }
+
+    function computeEndDate(startStr, diagType) {
+      if (!startStr) return '';
+      const rule = validityRules[diagType];
+      if (!rule) return ''; // illimité -> on ne calcule pas de fin
+      const d = new Date(startStr);
+      if (rule.years)  d.setFullYear(d.getFullYear() + rule.years);
+      if (rule.months) d.setMonth(d.getMonth() + rule.months);
+      return d.toISOString().split('T')[0];
+    }
+
+    function getStatus(endStr) {
+      if (!endStr) return { expired: false, near: false };
+      const today = new Date();
+      const end = new Date(endStr);
+      const diffDays = (end - today) / (1000 * 3600 * 24);
+      return {
+        expired: end < today,
+        near: diffDays > 0 && diffDays <= 60
+      };
+    }
+
+    function getCheckedValues(selector) {
+      return Array.from(document.querySelectorAll(selector + ':checked')).map(cb => cb.value);
+    }
+
+    function setCheckedFromArray(selector, values) {
+      Array.from(document.querySelectorAll(selector)).forEach(cb => {
+        cb.checked = values.includes(cb.value);
+      });
+    }
+
+    function computeCumulative(bien) {
+      if (!bien.contractDate || !bien.monthlyPrice) return '0.00';
+      const start = new Date(bien.contractDate);
+      const today = new Date();
+      let months = (today.getFullYear() - start.getFullYear()) * 12 + (today.getMonth() - start.getMonth());
+      if (months < 0) months = 0;
+      return (months * bien.monthlyPrice).toFixed(2);
+    }
+
+    function monthsElapsed(bien) {
+      if (!bien.contractDate) return 0;
+      const start = new Date(bien.contractDate);
+      const today = new Date();
+      let months = (today.getFullYear() - start.getFullYear()) * 12 + (today.getMonth() - start.getMonth());
+      if (months < 0) months = 0;
+      return months;
+    }
+
+    function collectBienFromForm() {
+      const mandat = document.getElementById('mandat').value.trim();
+      const contractDate = document.getElementById('contractDate').value;
+      const monthlyPrice = Number(document.getElementById('monthlyPrice').value || 0);
+      const owner = document.getElementById('owner').value.trim();
+      const agency = document.getElementById('agency').value.trim();
+      const agencyPhone = document.getElementById('agencyPhone').value.trim();
+      const address = document.getElementById('address').value.trim();
+      const city = document.getElementById('city').value.trim();
+      const zip = document.getElementById('zip').value.trim();
+      const surfaceVal = document.getElementById('surface').value;
+      const yearBuilt = document.getElementById('yearBuilt').value;
+      const date = document.getElementById('date').value;
+
+      if (!owner || !agency || !address || !city || !zip || !surfaceVal || !date || !contractDate) {
+        return null;
+      }
+
+      const types = [];
+      if (document.getElementById('maison').checked) types.push('Maison individuelle');
+      if (document.getElementById('appartement').checked) types.push('Appartement');
+      const propertyType = types.join(' / ') || 'Non défini';
+
+      const surfaceTypes = getCheckedValues('.surfaceType');
+      const diagnosticsTypes = getCheckedValues('.diagSelect');
+      if (diagnosticsTypes.length === 0) return null;
+
+      // Option pour Certificat de superficie
+      let superficieOption = null;
+      const superficieCheckbox = document.querySelector('.diagSelect[value="Certificat de superficie"]');
+      if (superficieCheckbox && superficieCheckbox.checked) {
+        const opt = document.querySelector('input[name="superficieType"]:checked');
+        if (!opt) return null; // on force le choix Boutin/Carrez
+        superficieOption = opt.value;
+      }
+
+      const diagnosticsObjects = diagnosticsTypes.map(t => ({
+        type: t,
+        option: t === 'Certificat de superficie' ? superficieOption : null,
+        pdf: null
+      }));
+
+      return {
+        mandat,
+        contractDate,
+        monthlyPrice,
+        owner,
+        agency,
+        agencyPhone,
+        address,
+        city,
+        zip,
+        propertyType,
+        surface: Number(surfaceVal) || 0,
+        surfaceTypes,
+        yearBuilt: yearBuilt ? Number(yearBuilt) : null,
+        date,
+        diagnostics: diagnosticsObjects
+      };
+    }
+
+    function fillFormFromBien(bien) {
+      document.getElementById('mandat').value = bien.mandat || '';
+      document.getElementById('contractDate').value = bien.contractDate || '';
+      document.getElementById('monthlyPrice').value = bien.monthlyPrice != null ? bien.monthlyPrice : '';
+      document.getElementById('owner').value = bien.owner;
+      document.getElementById('agency').value = bien.agency;
+      document.getElementById('agencyPhone').value = bien.agencyPhone || '';
+      document.getElementById('address').value = bien.address;
+      document.getElementById('city').value = bien.city || '';
+      document.getElementById('zip').value = bien.zip || '';
+      document.getElementById('surface').value = bien.surface;
+      document.getElementById('yearBuilt').value = bien.yearBuilt != null ? bien.yearBuilt : '';
+      document.getElementById('date').value = bien.date;
+
+      document.getElementById('maison').checked = (bien.propertyType || '').includes('Maison');
+      document.getElementById('appartement').checked = (bien.propertyType || '').includes('Appartement');
+
+      setCheckedFromArray('.surfaceType', bien.surfaceTypes || []);
+
+      const diagTypes = (bien.diagnostics || []).map(d => d.type);
+      setCheckedFromArray('.diagSelect', diagTypes);
+
+      // Repositionner les options de superficie
+      const superficieCheckbox = document.querySelector('.diagSelect[value="Certificat de superficie"]');
+      const superficieOptions = document.getElementById('superficieOptions');
+      const superficieDiag = (bien.diagnostics || []).find(d => d.type === 'Certificat de superficie');
+      if (superficieCheckbox) {
+        superficieCheckbox.checked = diagTypes.includes('Certificat de superficie');
+      }
+      if (superficieCheckbox && superficieCheckbox.checked) {
+        superficieOptions.style.display = 'flex';
+        if (superficieDiag && superficieDiag.option) {
+          document.querySelectorAll('input[name="superficieType"]').forEach(r => {
+            r.checked = (r.value === superficieDiag.option);
+          });
+        }
+      } else {
+        superficieOptions.style.display = 'none';
+        document.querySelectorAll('input[name="superficieType"]').forEach(r => r.checked = false);
+      }
+    }
+
+    document.getElementById('diagForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const bien = collectBienFromForm();
+      if (!bien) {
+        alert('Merci de remplir tous les champs obligatoires, de sélectionner au moins un diagnostic et de choisir Boutin/Carrez si nécessaire.');
+        return;
+      }
+      if (editingIndex !== null) {
+        const old = biens[editingIndex];
+        bien.diagnostics.forEach(d => {
+          const existing = old.diagnostics.find(o => o.type === d.type);
+          if (existing && existing.pdf) d.pdf = existing.pdf;
+        });
+        biens[editingIndex] = bien;
+      } else {
+        biens.push(bien);
+      }
+      saveData();
+      refreshAllViews();
+      e.target.reset();
+      editingIndex = null;
+      document.getElementById('submitBtn').textContent = 'Enregistrer le bien + diagnostics';
+      document.getElementById('superficieOptions').style.display = 'none';
+      document.querySelectorAll('input[name="superficieType"]').forEach(r => r.checked = false);
+    });
+
+    document.getElementById('resetForm').addEventListener('click', () => {
+      document.getElementById('diagForm').reset();
+      editingIndex = null;
+      document.getElementById('submitBtn').textContent = 'Enregistrer le bien + diagnostics';
+      document.getElementById('superficieOptions').style.display = 'none';
+      document.querySelectorAll('input[name="superficieType"]').forEach(r => r.checked = false);
+    });
+
+    function startEditBien(index) {
+      const bien = biens[index];
+      editingIndex = index;
+      fillFormFromBien(bien);
+      document.getElementById('submitBtn').textContent = 'Mettre à jour ce bien';
+      switchTab('diagTab');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deleteBien(index) {
+      if (!confirm('Supprimer ce bien et tous ses diagnostics ?')) return;
+      biens.splice(index, 1);
+      saveData();
+      refreshAllViews();
+    }
+
+    const hiddenFileInput = document.createElement('input');
+    hiddenFileInput.type = 'file';
+    hiddenFileInput.accept = 'application/pdf';
+
+    function attachPdf(bienIndex, diagType) {
+      hiddenFileInput.onchange = () => {
+        const file = hiddenFileInput.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = e => {
+          const bien = biens[bienIndex];
+          const diag = bien.diagnostics.find(d => d.type === diagType);
+          if (diag) {
+            diag.pdf = e.target.result;
+            saveData();
+            refreshAllViews();
+          }
+        };
+        reader.readAsDataURL(file);
+      };
+      hiddenFileInput.value = '';
+      hiddenFileInput.click();
+    }
+
+    function buildAgencyFilter() {
+      const select = document.getElementById('agencyFilter');
+      const previous = currentAgencyFilter;
+      const agencies = new Set(biens.map(b => b.agency).filter(a => a && a.trim() !== ''));
+      select.innerHTML = '<option value="ALL">Toutes les agences</option>';
+      agencies.forEach(a => {
+        const opt = document.createElement('option');
+        opt.value = a;
+        opt.textContent = a;
+        select.appendChild(opt);
+      });
+      if ([...agencies, 'ALL'].includes(previous)) {
+        select.value = previous;
+      } else {
+        currentAgencyFilter = 'ALL';
+      }
+    }
+
+    function buildCityFilter() {
+      const select = document.getElementById('cityFilter');
+      const previous = currentCityFilter;
+      const cities = new Set(biens.map(b => b.city).filter(c => c && c.trim() !== ''));
+      select.innerHTML = '<option value="ALL">Toutes les villes</option>';
+      cities.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c;
+        opt.textContent = c;
+        select.appendChild(opt);
+      });
+      if ([...cities, 'ALL'].includes(previous)) {
+        select.value = previous;
+      } else {
+        currentCityFilter = 'ALL';
+      }
+    }
+
+    document.getElementById('agencyFilter').addEventListener('change', e => {
+      currentAgencyFilter = e.target.value;
+      refreshAllViews();
+    });
+
+    document.getElementById('cityFilter').addEventListener('change', e => {
+      currentCityFilter = e.target.value;
+      refreshAllViews();
+    });
+
+    document.getElementById('toggleExpiring').addEventListener('click', e => {
+      onlyExpiring = !onlyExpiring;
+      e.target.textContent = onlyExpiring
+        ? 'Afficher tous les diagnostics'
+        : 'Afficher uniquement les diagnostics à échéance';
+      refreshAllViews();
+    });
+
+    function labelDiag(diag) {
+      return diag.type + (diag.option ? ' (' + diag.option + ')' : '');
+    }
+
+    function loadDiagTable() {
+      const tbody = document.querySelector('#diagTable tbody');
+      tbody.innerHTML = '';
+      biens.forEach((bien, bIndex) => {
+        if ((currentAgencyFilter !== 'ALL' && bien.agency !== currentAgencyFilter) ||
+            (currentCityFilter !== 'ALL' && bien.city !== currentCityFilter)) return;
+        (bien.diagnostics || []).forEach(diag => {
+          const end = computeEndDate(bien.date, diag.type);
+          const status = getStatus(end);
+          if (onlyExpiring && !(status.expired || status.near)) return;
+          const tr = document.createElement('tr');
+          let statusClass = '';
+          if (status.expired) statusClass = 'status-expired';
+          else if (status.near) statusClass = 'status-near';
+          const pdfHtml = diag.pdf ? `<a href="${diag.pdf}" target="_blank">Voir PDF</a>` : '';
+          const dLabel = labelDiag(diag);
+          tr.innerHTML = `
+            <td>${bien.mandat || ''}</td>
+            <td>${bien.owner}</td>
+            <td>${bien.agency}</td>
+            <td>${bien.agencyPhone || ''}</td>
+            <td>${bien.address}</td>
+            <td>${bien.city || ''}</td>
+            <td>${bien.zip || ''}</td>
+            <td>${bien.contractDate || ''}</td>
+            <td>${bien.monthlyPrice != null ? bien.monthlyPrice.toFixed(2) : '0.00'}</td>
+            <td>${computeCumulative(bien)}</td>
+            <td>${bien.propertyType}</td>
+            <td>${(bien.surfaceTypes || []).join(', ') || '-'}</td>
+            <td>${bien.surface || ''}</td>
+            <td>${bien.yearBuilt != null ? bien.yearBuilt : ''}</td>
+            <td class="${diagClasses[diag.type] || ''}">${dLabel}</td>
+            <td>${bien.date}</td>
+            <td class="${statusClass}">${end || '-'}</td>
+            <td>
+              <button type="button" class="small" onclick="attachPdf(${bIndex}, '${diag.type}')">PDF</button>
+              ${pdfHtml}
+            </td>
+            <td>
+              <button type="button" class="small" onclick="startEditBien(${bIndex})">Modifier</button>
+              <button type="button" class="small danger" onclick="deleteBien(${bIndex})">Supprimer</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      });
+    }
+
+    function loadPropertyTable() {
+      const tbody = document.querySelector('#propertyTable tbody');
+      tbody.innerHTML = '';
+      biens.forEach(bien => {
+        if ((currentAgencyFilter !== 'ALL' && bien.agency !== currentAgencyFilter) ||
+            (currentCityFilter !== 'ALL' && bien.city !== currentCityFilter)) return;
+        const diags = (bien.diagnostics || []).map(d => labelDiag(d)).join(', ');
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${bien.mandat || ''}</td>
+          <td>${bien.address}</td>
+          <td>${bien.city || ''}</td>
+          <td>${bien.zip || ''}</td>
+          <td>${bien.owner}</td>
+          <td>${bien.agency}</td>
+          <td>${bien.agencyPhone || ''}</td>
+          <td>${bien.contractDate || ''}</td>
+          <td>${bien.monthlyPrice != null ? bien.monthlyPrice.toFixed(2) : '0.00'}</td>
+          <td>${bien.propertyType}</td>
+          <td>${(bien.surfaceTypes || []).join(', ') || '-'}</td>
+          <td>${bien.surface || ''}</td>
+          <td>${bien.yearBuilt != null ? bien.yearBuilt : ''}</td>
+          <td>${diags}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function loadCalendar() {
+      const container = document.getElementById('calendar');
+      container.innerHTML = '';
+      biens.forEach(bien => {
+        if ((currentAgencyFilter !== 'ALL' && bien.agency !== currentAgencyFilter) ||
+            (currentCityFilter !== 'ALL' && bien.city !== currentCityFilter)) return;
+        (bien.diagnostics || []).forEach(diag => {
+          const end = computeEndDate(bien.date, diag.type);
+          const status = getStatus(end);
+          if (onlyExpiring && !(status.expired || status.near)) return;
+          const dLabel = labelDiag(diag);
+          const card = document.createElement('div');
+          if (status.expired) card.className = 'calendar-card expired';
+          else if (status.near) card.className = 'calendar-card near';
+          else card.className = 'calendar-card ok';
+          card.innerHTML = `
+            <strong>${bien.address}</strong><br>
+            <span class="badge">${bien.city || ''} ${bien.zip || ''}</span><br>
+            <span class="badge">${bien.agency}</span>
+            <span class="badge">${dLabel}</span><br>
+            Réalisé le : ${bien.date}<br>
+            Expire le : ${end || 'Illimité'}
+          `;
+          container.appendChild(card);
+        });
+      });
+    }
+
+    function loadStats() {
+      const canvas = document.getElementById('statsChart');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const counts = new Array(12).fill(0);
+      let totalThisMonth = 0;
+      let expiredCount = 0;
+      let nearCount = 0;
+      let mrr = 0;
+      let cumulTotal = 0;
+      const now = new Date();
+
+      biens.forEach(bien => {
+        if ((currentAgencyFilter !== 'ALL' && bien.agency !== currentAgencyFilter) ||
+            (currentCityFilter !== 'ALL' && bien.city !== currentCityFilter)) return;
+        if (bien.monthlyPrice) mrr += bien.monthlyPrice;
+        cumulTotal += parseFloat(computeCumulative(bien)) || 0;
+        if (!bien.date) return;
+        const d = new Date(bien.date);
+        const m = d.getMonth();
+        const y = d.getFullYear();
+        const yearNow = now.getFullYear();
+        const monthNow = now.getMonth();
+        const nbDiag = (bien.diagnostics || []).length;
+        counts[m] += nbDiag;
+        if (y === yearNow && m === monthNow) totalThisMonth += nbDiag;
+        (bien.diagnostics || []).forEach(diag => {
+          const end = computeEndDate(bien.date, diag.type);
+          const status = getStatus(end);
+          if (status.expired) expiredCount++;
+          else if (status.near) nearCount++;
+        });
+      });
+
+      document.getElementById('kpiDiagMonth').textContent = totalThisMonth;
+      document.getElementById('kpiExpired').textContent = expiredCount;
+      document.getElementById('kpiNear').textContent = nearCount;
+      document.getElementById('kpiMRR').textContent = mrr.toFixed(2);
+      document.getElementById('kpiCumul').textContent = cumulTotal.toFixed(2);
+
+      const maxVal = Math.max(...counts, 1);
+      const w = canvas.width;
+      const h = canvas.height;
+      const padding = 30;
+      const barWidth = (w - 2 * padding) / 12;
+
+      ctx.beginPath();
+      ctx.moveTo(padding, 10);
+      ctx.lineTo(padding, h - padding);
+      ctx.lineTo(w - 10, h - padding);
+      ctx.strokeStyle = '#444';
+      ctx.stroke();
+
+      ctx.font = '10px Arial';
+      counts.forEach((val, i) => {
+        const x = padding + i * barWidth + barWidth * 0.1;
+        const barHeight = (val / maxVal) * (h - 2 * padding);
+        const y = (h - padding) - barHeight;
+        ctx.fillStyle = '#90caf9';
+        ctx.fillRect(x, y, barWidth * 0.8, barHeight);
+        ctx.fillStyle = '#000';
+        ctx.fillText(String(i + 1), x + barWidth * 0.25, h - padding + 12);
+        if (val > 0) ctx.fillText(String(val), x + barWidth * 0.25, y - 4);
+      });
+    }
+
+    document.getElementById('exportCsv').addEventListener('click', () => {
+      let csv = 'Mandat;Propriétaire;Agence;Tél agence;Adresse;Ville;Code postal;Type;Typologie;Surface;Année constr.;Diagnostic;Date réalisation;Fin validité;Mensualité (€);Total cumulé (€);Statut\n';
+      biens.forEach(bien => {
+        if ((currentAgencyFilter !== 'ALL' && bien.agency !== currentAgencyFilter) ||
+            (currentCityFilter !== 'ALL' && bien.city !== currentCityFilter)) return;
+        (bien.diagnostics || []).forEach(diag => {
+          const end = computeEndDate(bien.date, diag.type);
+          const status = getStatus(end);
+          if (onlyExpiring && !(status.expired || status.near)) return;
+          const statutTxt = status.expired ? 'Expiré' : status.near ? 'Bientôt expiré' : (end ? 'Valide' : 'Illimité');
+          const dLabel = labelDiag(diag);
+          csv += `${bien.mandat || ''};${bien.owner};${bien.agency};${bien.agencyPhone || ''};${bien.address};${bien.city || ''};${bien.zip || ''};${bien.propertyType};${(bien.surfaceTypes || []).join(', ')};${bien.surface};${bien.yearBuilt != null ? bien.yearBuilt : ''};${dLabel};${bien.date};${end || ''};${bien.monthlyPrice != null ? bien.monthlyPrice.toFixed(2) : '0.00'};${computeCumulative(bien)};${statutTxt}\n`;
+        });
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'diagnostics.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('alertEmail').value = alertEmail;
+    document.getElementById('saveEmail').addEventListener('click', () => {
+      const value = document.getElementById('alertEmail').value.trim();
+      alertEmail = value;
+      localStorage.setItem('alertEmail', alertEmail);
+      alert('Adresse enregistrée pour les alertes.');
+    });
+
+    function sendExpirationAlerts() {
+      if (!alertEmail) return;
+      biens.forEach(bien => {
+        (bien.diagnostics || []).forEach(diag => {
+          const end = computeEndDate(bien.date, diag.type);
+          const status = getStatus(end);
+          if (status.expired || status.near) {
+            console.log(`[ALERTE EMAIL] Vers ${alertEmail} : ${labelDiag(diag)} pour ${bien.address} – fin de validité : ${end}`);
+          }
+        });
+      });
+    }
+
+    function loadAllDiagnosticsTable() {
+      const tbody = document.querySelector('#allDiagTable tbody');
+      tbody.innerHTML = '';
+      biens.forEach(bien => {
+        if ((currentAgencyFilter !== 'ALL' && bien.agency !== currentAgencyFilter) ||
+            (currentCityFilter !== 'ALL' && bien.city !== currentCityFilter)) return;
+        (bien.diagnostics || []).forEach(diag => {
+          const end = computeEndDate(bien.date, diag.type);
+          const status = getStatus(end);
+          const statutTxt = status.expired ? 'Expiré' : status.near ? 'Bientôt expiré' : (end ? 'Valide' : 'Illimité');
+          const dLabel = labelDiag(diag);
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${bien.mandat || ''}</td>
+            <td>${bien.owner}</td>
+            <td>${bien.agency}</td>
+            <td>${bien.agencyPhone || ''}</td>
+            <td>${bien.address}</td>
+            <td>${bien.city || ''}</td>
+            <td>${bien.zip || ''}</td>
+            <td>${bien.propertyType}</td>
+            <td>${(bien.surfaceTypes || []).join(', ') || '-'}</td>
+            <td>${bien.surface || ''}</td>
+            <td>${bien.yearBuilt != null ? bien.yearBuilt : ''}</td>
+            <td>${dLabel}</td>
+            <td>${bien.date}</td>
+            <td>${end || ''}</td>
+            <td>${statutTxt}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      });
+    }
+
+    function loadOwnerTable() {
+      const tbody = document.querySelector('#ownerTable tbody');
+      tbody.innerHTML = '';
+      const map = new Map();
+      biens.forEach(bien => {
+        if ((currentAgencyFilter !== 'ALL' && bien.agency !== currentAgencyFilter) ||
+            (currentCityFilter !== 'ALL' && bien.city !== currentCityFilter)) return;
+        if (!map.has(bien.owner)) {
+          map.set(bien.owner, {
+            owner: bien.owner,
+            agencies: new Set(),
+            addresses: new Set(),
+            diagnostics: new Set()
+          });
+        }
+        const o = map.get(bien.owner);
+        o.agencies.add(bien.agency);
+        o.addresses.add(bien.address);
+        (bien.diagnostics || []).forEach(d => o.diagnostics.add(labelDiag(d)));
+      });
+      Array.from(map.values()).forEach(o => {
+        const tr = document.createElement('tr');
+        const ownerSafe = o.owner.replace(/'/g, "\\'");
+        tr.innerHTML = `
+          <td>${o.owner}</td>
+          <td>${Array.from(o.agencies).join(', ')}</td>
+          <td>${o.addresses.size}</td>
+          <td>${Array.from(o.addresses).join(' | ')}</td>
+          <td>${Array.from(o.diagnostics).join(', ')}</td>
+          <td><button type="button" class="small" onclick="exportOwnerDossier('${ownerSafe}')">Exporter</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function exportOwnerDossier(ownerName) {
+      const lines = [];
+      lines.push(`Dossier propriétaire : ${ownerName}`);
+      lines.push('====================================');
+      biens.forEach(bien => {
+        if (bien.owner !== ownerName) return;
+        lines.push('');
+        lines.push(`Adresse : ${bien.address}`);
+        lines.push(`Agence : ${bien.agency} (${bien.agencyPhone || 'sans téléphone'})`);
+        lines.push(`Mandat / Dossier : ${bien.mandat || ''}`);
+        lines.push(`Date contrat : ${bien.contractDate || ''}`);
+        lines.push(`Mensualité : ${bien.monthlyPrice != null ? bien.monthlyPrice.toFixed(2) : '0.00'} €`);
+        lines.push(`Total cumulé : ${computeCumulative(bien)} €`);
+        lines.push(`Type : ${bien.propertyType}`);
+        lines.push(`Surface : ${bien.surface} m² (${(bien.surfaceTypes || []).join(', ')})`);
+        lines.push(`Année de construction : ${bien.yearBuilt != null ? bien.yearBuilt : 'NC'}`);
+        (bien.diagnostics || []).forEach(diag => {
+          const end = computeEndDate(bien.date, diag.type);
+          const status = getStatus(end);
+          const statutTxt = status.expired ? 'Expiré' : status.near ? 'Bientôt expiré' : (end ? 'Valide' : 'Illimité');
+          lines.push(`  - ${labelDiag(diag)} : réalisé le ${bien.date}, fin ${end || 'Illimité'} (${statutTxt})`);
+        });
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `dossier-proprietaire-${ownerName}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function loadMandatTable() {
+      const tbody = document.querySelector('#mandatTable tbody');
+      tbody.innerHTML = '';
+      const map = new Map();
+      biens.forEach(bien => {
+        if ((currentAgencyFilter !== 'ALL' && bien.agency !== currentAgencyFilter) ||
+            (currentCityFilter !== 'ALL' && bien.city !== currentCityFilter)) return;
+        const key = bien.mandat || '(sans mandat)';
+        if (!map.has(key)) {
+          map.set(key, {
+            mandat: key,
+            owners: new Set(),
+            agencies: new Set(),
+            addresses: new Set(),
+            diagnostics: new Set()
+          });
+        }
+        const m = map.get(key);
+        m.owners.add(bien.owner);
+        m.agencies.add(bien.agency);
+        m.addresses.add(bien.address);
+        (bien.diagnostics || []).forEach(d => m.diagnostics.add(labelDiag(d)));
+      });
+      Array.from(map.values()).forEach(m => {
+        const tr = document.createElement('tr');
+        const mandatSafe = m.mandat.replace(/'/g, "\\'");
+        tr.innerHTML = `
+          <td>${m.mandat}</td>
+          <td>${Array.from(m.owners).join(', ')}</td>
+          <td>${Array.from(m.agencies).join(', ')}</td>
+          <td>${Array.from(m.addresses).join(' | ')}</td>
+          <td>${Array.from(m.diagnostics).join(', ')}</td>
+          <td><button type="button" class="small" onclick="exportMandatDossier('${mandatSafe}')">Exporter</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function exportMandatDossier(mandatRef) {
+      const lines = [];
+      lines.push(`Dossier mandat / lot : ${mandatRef}`);
+      lines.push('====================================');
+      biens.forEach(bien => {
+        const key = bien.mandat || '(sans mandat)';
+        if (key !== mandatRef) return;
+        lines.push('');
+        lines.push(`Propriétaire : ${bien.owner}`);
+        lines.push(`Adresse : ${bien.address}`);
+        lines.push(`Agence : ${bien.agency} (${bien.agencyPhone || 'sans téléphone'})`);
+        lines.push(`Date contrat : ${bien.contractDate || ''}`);
+        lines.push(`Mensualité : ${bien.monthlyPrice != null ? bien.monthlyPrice.toFixed(2) : '0.00'} €`);
+        lines.push(`Total cumulé : ${computeCumulative(bien)} €`);
+        lines.push(`Type : ${bien.propertyType}`);
+        lines.push(`Surface : ${bien.surface} m² (${(bien.surfaceTypes || []).join(', ')})`);
+        lines.push(`Année de construction : ${bien.yearBuilt != null ? bien.yearBuilt : 'NC'}`);
+        (bien.diagnostics || []).forEach(diag => {
+          const end = computeEndDate(bien.date, diag.type);
+          const status = getStatus(end);
+          const statutTxt = status.expired ? 'Expiré' : status.near ? 'Bientôt expiré' : (end ? 'Valide' : 'Illimité');
+          lines.push(`  - ${labelDiag(diag)} : réalisé le ${bien.date}, fin ${end || 'Illimité'} (${statutTxt})`);
+        });
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `dossier-mandat-${mandatRef.replace(/[^a-z0-9]/gi, '-')}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function loadAbonnementTable() {
+      const tbody = document.querySelector('#abonnementTable tbody');
+      tbody.innerHTML = '';
+      biens.forEach(bien => {
+        if ((currentAgencyFilter !== 'ALL' && bien.agency !== currentAgencyFilter) ||
+            (currentCityFilter !== 'ALL' && bien.city !== currentCityFilter)) return;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${bien.mandat || ''}</td>
+          <td>${bien.owner}</td>
+          <td>${bien.agency}</td>
+          <td>${bien.agencyPhone || ''}</td>
+          <td>${bien.address}</td>
+          <td>${bien.city || ''}</td>
+          <td>${bien.zip || ''}</td>
+          <td>${bien.contractDate || ''}</td>
+          <td>${bien.monthlyPrice != null ? bien.monthlyPrice.toFixed(2) : '0.00'}</td>
+          <td>${monthsElapsed(bien)}</td>
+          <td>${computeCumulative(bien)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function refreshAllViews() {
+      buildAgencyFilter();
+      buildCityFilter();
+      loadDiagTable();
+      loadPropertyTable();
+      loadCalendar();
+      loadStats();
+      loadAllDiagnosticsTable();
+      loadOwnerTable();
+      loadMandatTable();
+      loadAbonnementTable();
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tabContent').forEach(div => div.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      const target = document.getElementById(tabId);
+      if (target) target.classList.add('active');
+      const btn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+      if (btn) btn.classList.add('active');
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Affichage/masquage des options Boutin/Carrez
+    const superficieCheckbox = document.querySelector('.diagSelect[value="Certificat de superficie"]');
+    const superficieOptions = document.getElementById('superficieOptions');
+    if (superficieCheckbox) {
+      superficieCheckbox.addEventListener('change', () => {
+        if (superficieCheckbox.checked) {
+          superficieOptions.style.display = 'flex';
+        } else {
+          superficieOptions.style.display = 'none';
+          document.querySelectorAll('input[name="superficieType"]').forEach(r => r.checked = false);
+        }
+      });
+    }
+
+    window.startEditBien = startEditBien;
+    window.deleteBien = deleteBien;
+    window.attachPdf = attachPdf;
+    window.exportOwnerDossier = exportOwnerDossier;
+    window.exportMandatDossier = exportMandatDossier;
+
+    // Initialisation
+    refreshAllViews();
+    switchTab('diagTab');
+    setInterval(sendExpirationAlerts, 60000);
+  </script>
+</body>
+</html>
+
